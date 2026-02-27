@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Conquest: Cyber-Elements</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;700;900&display=swap');
+
+        :root {
+            --bg: #05050a;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            
+            /* Kesinleştirilmiş 5 Canlı Neon Ton */
+            --clr-fire: #FF0055; /* Akkor Yakut */
+            --clr-water: #00D2FF; /* Safir Buz */
+            --clr-nature: #ADFF2F; /* Zümrüt Yaşam */
+            --clr-light: #FFAA00; /* Amber Işık */
+            --clr-ice: #E0E0FF; /* Platin Gümüş */
+
+            --glow-fire: 0 0 15px rgba(255, 0, 85, 0.5);
+            --glow-water: 0 0 15px rgba(0, 210, 255, 0.5);
+            --glow-nature: 0 0 15px rgba(173, 255, 47, 0.5);
+            --glow-light: 0 0 15px rgba(255, 170, 0, 0.5);
+            --glow-ice: 0 0 15px rgba(224, 224, 255, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 210, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 85, 0.05) 0%, transparent 40%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .layout {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        /* Yan Paneller */
+        .panel {
+            flex: 0 0 280px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Oyun Tahtası */
+        .board-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        #board {
+            display: grid;
+            gap: 3px;
+            width: 620px;
+            height: 620px;
+            background: rgba(255,255,255,0.02);
+            padding: 8px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+            transform: rotateX(5deg);
+        }
+
+        .cell {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem; /* Sembol boyutu */
+        }
+
+        .cell.p-owned { border: 2.5px solid #fff; box-shadow: 0 0 15px #fff, inset 0 0 5px #fff; }
+        .cell.ai-owned { border: 2.5px solid #000; box-shadow: 0 0 15px rgba(0,0,0,1); }
+
+        /* Butonlar */
+        .controls {
+            display: grid;
+            gap: 10px;
+        }
+
+        .el-btn {
+            height: 55px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.9rem;
+            letter-spacing: 1.5px;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .el-btn:hover:not(:disabled) { transform: scale(1.05); filter: brightness(1.2); }
+        .el-btn:disabled { opacity: 0.1; cursor: not-allowed; transform: scale(0.95); }
+        .el-btn.p-active { outline: 3px solid #fff; outline-offset: 4px; }
+
+        /* Göstergeler */
+        .score-card {
+            text-align: center;
+            background: rgba(255,255,255,0.02);
+            padding: 20px;
+            border-radius: 20px;
+        }
+        .score-val { font-size: 3.5rem; font-weight: 900; line-height: 1; margin-bottom: 5px; }
+        .score-label { font-size: 0.75rem; letter-spacing: 2px; color: rgba(255,255,255,0.4); }
+
+        /* Hiyerarşi Grafiği (Denge Çemberi) */
+        .hierarchy-ui {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.6);
+        }
+        .hierarchy-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.02);
+            padding: 8px 12px;
+            border-radius: 10px;
+        }
+
+        #status {
+            text-align: center;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--clr-water);
+            text-transform: uppercase;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        #modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            z-index: 1000; justify-content: center; align-items: center; flex-direction: column;
+            backdrop-filter: blur(15px);
+        }
+
+        .modal-content { text-align: center; }
+        .modal-content h2 { font-size: 4.5rem; font-weight: 900; margin-bottom: 20px; }
+        .modal-content button {
+            background: #fff; color: #000; border: none; padding: 18px 45px; 
+            border-radius: 45px; font-weight: 900; cursor: pointer; transition: 0.3s;
+            font-size: 1rem; letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="layout">
+        <div class="panel">
+            <div class="score-card">
+                <div class="score-val" id="p-score">1</div>
+                <div class="score-label">SENİN ALANIN</div>
+            </div>
+            
+            <div id="status">SIRA SENDE</div>
+            
+            <div class="controls" id="controls"></div>
+        </div>
+
+        <div class="board-container">
+            <div id="board"></div>
+        </div>
+
+        <div class="panel">
+            <div class="score-card">
+                <div class="score-val" id="ai-score">1</div>
+                <div class="score-label">RAKİP ALAN</div>
+            </div>
+
+            <div class="hierarchy-ui" id="hierarchy">
+                <div style="font-weight:900; color:#fff; margin-bottom:5px; text-align:center;">DENGE ÇEMBERİ</div>
+                </div>
+
+            <div style="margin-top: auto; padding: 15px; border-radius: 15px; background: rgba(0,0,0,0.2); font-size: 0.75rem; text-align: center; color: rgba(255,255,255,0.5);">
+                Simülasyon Hızı: 
+                <select id="diff" onchange="initGame()" style="background:none; color:#fff; border:none; font-weight:bold; cursor:pointer; outline:none;">
+                    <option value="0.4">Düşük</option>
+                    <option value="0.8" selected>Orta</option>
+                    <option value="0.95">Yüksek</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="m-title">SONUÇ</h2>
+            <p id="m-desc" style="margin-bottom: 35px; opacity: 0.7; font-size: 1.1rem;"></p>
+            <button onclick="initGame()">YENİDEN BAŞLAT</button>
+        </div>
+    </div>
+
+    <script>
+        const SIZE = 24;
+        const TOTAL = SIZE * SIZE;
+        const TARGET = Math.floor(TOTAL / 2) + 1;
+
+        // Kesinleştirilmiş Semboller ve Renkler
+        const DEFS = [
+            { id: 'fire',   name: 'ATEŞ', clr: 'var(--clr-fire)',   glow: 'var(--glow-fire)',   ico: '▲' }, // Prisma-Flame
+            { id: 'water',  name: 'SU',   clr: 'var(--clr-water)',  glow: 'var(--glow-water)',  ico: '●' }, // Orb-Flow
+            { id: 'nature', name: 'DOĞA', clr: 'var(--clr-nature)', glow: 'var(--glow-nature)', ico: '⬢' }, // Bio-Hex
+            { id: 'light',  name: 'IŞIK', clr: 'var(--clr-light)',  glow: 'var(--glow-light)',  ico: '✦' }, // Corona-Star
+            { id: 'ice',    name: 'BUZ',  clr: 'var(--clr-ice)',    glow: 'var(--glow-ice)',    ico: '■' }  // Glacia-Crystal
+        ];
+
+        let grid = [], pTiles = new Set(), aiTiles = new Set();
+        let pEl = '', aiEl = '', isTurn = true, active = true;
+
+        function initGame() {
+            document.getElementById('modal').style.display = 'none';
+            const b = document.getElementById('board');
+            b.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
+            b.innerHTML = ''; grid = []; pTiles.clear(); aiTiles.clear();
+            active = true; isTurn = true;
+
+            // Rastgele Harita
+            for(let r=0; r<SIZE; r++) {
+                grid[r] = [];
+                for(let c=0; c<SIZE; c++) {
+                    const d = DEFS[Math.floor(Math.random()*5)];
+                    grid[r][c] = d.id;
+                    const cell = document.createElement('div');
+                    cell.id = `c-${r}-${c}`; cell.className = 'cell';
+                    // Haritadaki hücre sadece renk ve neon parlama gösterecek
+                    cell.style.background = d.clr;
+                    cell.style.boxShadow = d.glow;
+                    b.appendChild(cell);
+                }
+            }
+
+            // Başlangıç Noktaları (Köşeler)
+            pEl = grid[0][0]; aiEl = grid[SIZE-1][SIZE-1];
+            pTiles.add("0,0"); aiTiles.add(`${SIZE-1},${SIZE-1}`);
+            
+            renderStatic();
+            update();
+        }
+
+        function renderStatic() {
+            // Kontrol Butonları
+            const c = document.getElementById('controls');
+            c.innerHTML = '';
+            DEFS.forEach(d => {
+                c.innerHTML += `<button id="b-${d.id}" class="el-btn" style="background:${d.clr}; box-shadow: 0 10px 25px -5px ${d.clr}66" onclick="play('${d.id}')">
+                    <span style="font-size:1.4rem;">${d.ico}</span> ${d.name}
+                </button>`;
+            });
+
+            // Net Denge Çemberi
+            const h = document.getElementById('hierarchy');
+            h.innerHTML = '<div style="font-weight:900; color:#fff; margin-bottom:8px; text-align:center; font-size:0.9rem;">DENGE ÇEMBERİ</div>';
+            DEFS.forEach((d, i) => {
+                const b1 = DEFS[(i+1)%5];
+                const b2 = DEFS[(i+2)%5];
+                h.innerHTML += `
+                    <div class="hierarchy-item">
+                        <span style="color:${d.clr}; font-size:1.3rem;">${d.ico}</span>
+                        <div>
+                            <span style="font-weight:bold; color:#fff;">${d.name}</span> <span style="opacity:0.6;">Baskın</span>
+                        </div>
+                        <div style="margin-left:auto; display:flex; gap:5px; font-size:1.1rem;">
+                            <span style="color:${b1.clr};">${b1.ico}</span> <span style="color:${b2.clr};">${b2.ico}</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function play(id) {
+            if(!isTurn || !active) return;
+            isTurn = false; pEl = id;
+            
+            // Statik Sınır Fethi
+            processConquest(pTiles, pEl, aiTiles);
+            update();
+            
+            document.getElementById('status').innerText = "BEKLEYİN...";
+            setTimeout(aiMove, 300);
+        }
+
+        function processConquest(set, nextId, enemySet) {
+            // nextId'nin yendiği iki element
+            const defIndex = DEFS.findIndex(d => d.id === nextId);
+            const beats = [DEFS[(defIndex+1)%5].id, DEFS[(defIndex+2)%5].id];
+            
+            // Mevcut alan rengini güncelle
+            set.forEach(p => { const [r,c] = p.split(',').map(Number); grid[r][c] = nextId; });
+
+            // Statik Sınır Kuralı: Sadece hamle anındaki komşuları al
+            let boundary = [];
+            set.forEach(p => {
+                const [r,c] = p.split(',').map(Number);
+                [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr, nc]) => {
+                    if(nr>=0 && nr<SIZE && nc>=0 && nc<SIZE) {
+                        const key = `${nr},${nc}`;
+                        if(!set.has(key) && !enemySet.has(key)) {
+                            const target = grid[nr][nc];
+                            // Aynı renkse VEYA beats listesindeyse al
+                            if(target === nextId || beats.includes(target)) boundary.push(key);
+                        }
+                    }
+                });
+            });
+
+            boundary.forEach(k => {
+                set.add(k);
+                const [r,c] = k.split(',').map(Number);
+                grid[r][c] = nextId;
+            });
+        }
+
+        function aiMove() {
+            if(!active) return;
+            const diff = parseFloat(document.getElementById('diff').value);
+            const moves = DEFS.filter(x => x.id !== aiEl && x.id !== pEl);
+            
+            let scored = moves.map(m => {
+                let sSet = new Set(aiTiles);
+                let gain = 0;
+                sSet.forEach(p => {
+                    const [r,c] = p.split(',').map(Number);
+                    [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr,nc]) => {
+                        const k = `${nr},${nc}`;
+                        if(nr>=0 && nr<SIZE && nc>=0 && nc<SIZE && !sSet.has(k) && !pTiles.has(k)) gain++;
+                    });
+                });
+                return { id: m.id, gain };
+            }).sort((a,b) => b.gain - a.gain);
+
+            aiEl = (Math.random() < diff) ? scored[0].id : scored[Math.floor(Math.random()*scored.length)].id;
+            processConquest(aiTiles, aiEl, pTiles);
+            
+            isTurn = true;
+            document.getElementById('status').innerText = "SIRA SENDE";
+            update();
+        }
+
+        function update() {
+            document.getElementById('p-score').innerText = pTiles.size;
+            document.getElementById('ai-score').innerText = aiTiles.size;
+
+            for(let r=0; r<SIZE; r++) {
+                for(let c=0; c<SIZE; c++) {
+                    const el = document.getElementById(`c-${r}-${c}`);
+                    const d = DEFS.find(x => x.id === grid[r][c]);
+                    el.style.background = d.clr;
+                    el.style.boxShadow = d.glow;
+                    el.classList.toggle('p-owned', pTiles.has(`${r},${c}`));
+                    el.classList.toggle('ai-owned', aiTiles.has(`${r},${c}`));
+                }
+            }
+
+            DEFS.forEach(d => {
+                const b = document.getElementById(`b-${d.id}`);
+                b.disabled = !isTurn || !active || d.id === pEl || d.id === aiEl;
+                b.classList.toggle('p-active', d.id === pEl);
+            });
+
+            if(pTiles.size >= TARGET || aiTiles.size >= TARGET || (pTiles.size + aiTiles.size === TOTAL)) {
+                active = false;
+                const win = pTiles.size > aiTiles.size;
+                document.getElementById('modal').style.display = 'flex';
+                document.getElementById('m-title').innerText = win ? "DOMİNASYON" : "YENİLGİ";
+                document.getElementById('m-title').style.color = win ? "var(--clr-water)" : "var(--clr-fire)";
+                document.getElementById('m-desc').innerText = `Karelerin %${Math.round((pTiles.size/TOTAL)*100)} kadarı senin elinde.`;
+            }
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
